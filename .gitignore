@@ -1,0 +1,16 @@
+# Private Oracle handover material: OCI API keys, SSH keys, OCIDs, logs.
+instance/
+
+# Local runtime files
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+
+# Never commit keys or credential notes.
+*.key
+*.pem
+*.pub
+.oci/
+n8n-credentials.txt

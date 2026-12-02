@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StarVoniq Client Inquiry Agent. Inbound mail to qualified briefs.">
+  <title>StarVoniq / Client Inquiry Agent</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080808;
+      --surface: #101010;
+      --line: #242424;
+      --line-strong: #393939;
+      --text: #f3f3ef;
+      --muted: #92928b;
+      --accent: #ff4d2e;
+      --accent-soft: #ff6a4f;
+      --ok: #c8ff4d;
+      --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
+      --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 1px 1px, #1b1b1b 1px, transparent 0);
+      background-size: 28px 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      background: var(--accent);
+      color: #080808;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    nav a:hover { color: var(--text); }
+
+    .hero {
+      padding: clamp(64px, 9vw, 118px) 0 68px;
+      border-bottom: 1px solid var(--line);
+    }
+    .kicker {
+      margin: 0 0 22px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      max-width: 920px;
+      font-size: clamp(3rem, 7.4vw, 6.1rem);
+      line-height: 0.93;
+      letter-spacing: -0.055em;
+      font-weight: 800;
+    }
+    h1 .accent { color: var(--accent); }
+    .sub {
+      max-width: 590px;
+      margin: 28px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.3vw, 1.12rem);
+      line-height: 1.68;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 36px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--text); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #080808;
+      font-weight: 700;
+    }
+    .btn.primary:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-soft);
+    }
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 28px;
+      margin-top: 44px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .status-line span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-line b {
+      width: 6px;
+      height: 6px;
+      display: inline-block;
+      background: var(--ok);
+    }
+
+    .section {
+      padding: 70px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-head {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 34px;
+    }
+    .num {
+      padding-top: 7px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(1.55rem, 2.8vw, 2.25rem);
+      letter-spacing: -0.035em;
+    }
+    .section-head p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .steps li {
+      padding: 22px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.014);
+    }
+    .steps li > span {
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+    .steps h3 {
+      margin: 14px 0 8px;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+    }
+    .steps p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.62;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+    .stack-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+    .stack-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.94rem;
+    }
+    .stack-list span {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding-top: 3px;
+    }
+    .stack-list b { font-weight: 600; text-align: right; }
+
+    .terminal {
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .terminal-top span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #303030;
+    }
+    .terminal-top span:first-child { background: var(--accent); }
+    .terminal-top em {
+      margin-left: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-style: normal;
+      letter-spacing: 0.04em;
+    }
+    .terminal pre {
+      margin: 0;
+      padding: 20px;
+      overflow: auto;
+      color: #d8d8d2;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.9;
+    }
+    .terminal .dim { color: #5e5e58; }
+    .terminal .ok { color: var(--ok); }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      padding: 26px 0 40px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .steps { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; gap: 36px; }
+    }
+    @media (max-width: 560px) {
+      .top {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+      }
+      nav { gap: 18px; }
+      .steps { grid-template-columns: 1fr; }
+      .section { padding: 54px 0; }
+      .hero { padding-top: 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">
+        <span class="mark">SV</span>
+        <span>StarVoniq</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#stack">Stack</a>
+        <a href="https://github.com/mukuvi/Email-response-agent" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="kicker">Client inquiry automation / Oracle Cloud</p>
+        <h1>Every inquiry,<br>turned into a <span class="accent">real brief.</span></h1>
+        <p class="sub">
+          StarVoniq reads the mail, keeps the thread, asks what is missing, and
+          hands the team a clear scope when a conversation needs a human.
+        </p>
+        <div class="actions">
+          <a class="btn primary" id="n8n-link" href="#">Open n8n</a>
+          <a class="btn" href="#pipeline">See the pipeline</a>
+        </div>
+        <div class="status-line" aria-label="Runtime">
+          <span><b></b> nginx</span>
+          <span><b></b> n8n</span>
+          <span><b></b> node 22</span>
+          <span><b></b> Johannesburg</span>
+        </div>
+      </section>
+
+      <section class="section" id="pipeline">
+        <div class="section-head">
+          <span class="num">01</span>
+          <div>
+            <h2>The pipeline</h2>
+            <p>Mail in. Context out.</p>
+          </div>
+        </div>
+        <ol class="steps">
+          <li>
+            <span>01</span>
+            <h3>Intake</h3>
+            <p>Gmail picks up the inquiry and opens a conversation thread.</p>
+          </li>
+          <li>
+            <span>02</span>
+            <h3>Identify</h3>
+            <p>The sender is matched to a client record in Supabase.</p>
+          </li>
+          <li>
+            <span>03</span>
+            <h3>Qualify</h3>
+            <p>The agent asks what is missing and extracts scope, budget, and timing.</p>
+          </li>
+          <li>
+            <span>04</span>
+            <h3>Handoff</h3>
+            <p>Consultation requests are flagged and the team is notified on WhatsApp.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section split" id="stack">
+        <div>
+          <div class="section-head">
+            <span class="num">02</span>
+            <div>
+              <h2>Stack</h2>
+              <p>Small surface. Clear jobs.</p>
+            </div>
+          </div>
+          <ul class="stack-list">
+            <li><span>Workflow</span><b>n8n</b></li>
+            <li><span>Data</span><b>Supabase</b></li>
+            <li><span>Inference</span><b>Groq</b></li>
+            <li><span>Mail</span><b>Gmail</b></li>
+            <li><span>Alerts</span><b>WhatsApp Cloud API</b></li>
+          </ul>
+        </div>
+        <div class="terminal" aria-label="Runtime check">
+          <div class="terminal-top">
+            <span></span><span></span><span></span>
+            <em>starvoniq@oracle</em>
+          </div>
+          <pre><code><span class="dim">$</span> curl -s localhost/health
+<span class="ok">ok</span>
+<span class="dim">$</span> systemctl is-active nginx
+<span class="ok">active</span>
+<span class="dim">$</span> docker ps --filter name=n8n
+n8n   Up   127.0.0.1:5678</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>StarVoniq / Client Inquiry Agent</span>
+      <span>Deployed 2 Dec 2026 / <a href="/health">/health</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const host = window.location.hostname;
+    const n8nHost = /^\d+\.\d+\.\d+\.\d+$/.test(host)
+      ? `n8n.${host}.nip.io`
+      : `n8n.${host}`;
+    document.getElementById('n8n-link').href = `http://${n8nHost}/`;
+  </script>
+</body>
+</html>
