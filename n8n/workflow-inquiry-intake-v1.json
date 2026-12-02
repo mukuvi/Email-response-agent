@@ -1,0 +1,350 @@
+{
+  "name": "StarVoniq / Inquiry intake v1",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {},
+        "options": {}
+      },
+      "id": "gmail-trigger",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const email = $input.first().json;\n\nconst header = (name) => {\n  const headers = email.headers || {};\n  const key = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase());\n  return key ? headers[key] : '';\n};\n\nconst from = email.from?.value?.[0]?.address || email.from || '';\nconst to = email.to?.value?.[0]?.address || email.to || '';\nconst subject = email.subject || '';\nconst text = email.text || email.textPlain || email.snippet || '';\nconst html = email.html || email.textHtml || '';\nconst threadId = email.threadId || '';\nconst messageId = email.id || '';\n\nconst autoSubmitted = header('auto-submitted');\nconst isAutoReply =\n  /auto-replied|auto-generated/i.test(autoSubmitted) ||\n  /no-?reply|do-?not-?reply/i.test(from);\n\nif (isAutoReply) return [];\n\nreturn [{\n  json: {\n    fromEmail: from.toLowerCase(),\n    toEmail: to.toLowerCase(),\n    subject,\n    text,\n    html,\n    threadId,\n    messageId,\n    receivedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "normalize-email",
+      "name": "Normalize email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/upsert_inquiry",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_email: $json.fromEmail, p_thread_id: $json.threadId, p_message_id: $json.messageId, p_from_email: $json.fromEmail, p_name: null, p_subject: $json.subject, p_to_email: $json.toEmail, p_body_text: $json.text, p_sent_at: $json.receivedAt }) }}",
+        "options": {}
+      },
+      "id": "upsert-inquiry",
+      "name": "Upsert inquiry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.GROQ_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'llama-3.3-70b-versatile', temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: \"You are StarVoniq's client inquiry agent. Return strict JSON with: intent (new_inquiry, follow_up, consultation, not_a_fit), status (qualifying, awaiting_client, consultation_requested, needs_human, closed), reply (string), summary (string), requirements (object with service_type, project_summary, goals array, features array, budget_min number or null, budget_max number or null, currency string, timeline string, tech_constraints array, missing_fields array, confidence 0 to 1, consultation_requested boolean). Ask only for information that is actually missing. Do not invent budget, scope, or deadlines. Keep reply under 180 words.\" }, { role: 'user', content: 'From: ' + $('Normalize email').item.json.fromEmail + '\\nSubject: ' + $('Normalize email').item.json.subject + '\\n\\n' + $('Normalize email').item.json.text } ] }) }}",
+        "options": {}
+      },
+      "id": "groq-chat",
+      "name": "Groq chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst content = raw.choices?.[0]?.message?.content || '{}';\n\nlet parsed;\ntry {\n  parsed = JSON.parse(content);\n} catch (e) {\n  parsed = {\n    intent: 'unknown',\n    status: 'needs_human',\n    reply: '',\n    summary: 'The model returned invalid JSON.',\n    requirements: {}\n  };\n}\n\nconst ctx = $('Upsert inquiry').item.json || {};\n\nreturn [{\n  json: {\n    ...ctx,\n    result: {\n      ...parsed,\n      model: raw.model || 'llama-3.3-70b-versatile',\n      tokens_in: raw.usage?.prompt_tokens ?? null,\n      tokens_out: raw.usage?.completion_tokens ?? null\n    }\n  }\n}];"
+      },
+      "id": "parse-ai",
+      "name": "Parse AI response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/save_agent_result",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_conversation_id: $json.conversation_id, p_client_id: $json.client_id, p_message_id: $json.message_id, p_result: $json.result }) }}",
+        "options": {}
+      },
+      "id": "save-result",
+      "name": "Save result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "reply",
+        "messageId": "={{ $('Normalize email').item.json.messageId }}",
+        "message": "={{ $('Parse AI response').item.json.result.reply }}",
+        "options": {}
+      },
+      "id": "gmail-reply",
+      "name": "Gmail reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "needs-human",
+              "leftValue": "={{ $('Parse AI response').item.json.result.status }}",
+              "rightValue": "needs_human",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "consultation",
+              "leftValue": "={{ $('Parse AI response').item.json.result.requirements.consultation_requested }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "needs-attention",
+      "name": "Needs attention",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "={{ $env.WHATSAPP_TEAM_NUMBER }}",
+        "messageType": "text",
+        "textBody": "=New StarVoniq inquiry needs attention.\nFrom: {{ $('Normalize email').item.json.fromEmail }}\nSubject: {{ $('Normalize email').item.json.subject }}\nStatus: {{ $('Parse AI response').item.json.result.status }}\n\n{{ $('Parse AI response').item.json.result.summary }}"
+      },
+      "id": "whatsapp-alert",
+      "name": "WhatsApp alert",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        -120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "no-alert",
+      "name": "No alert",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email": {
+      "main": [
+        [
+          {
+            "node": "Upsert inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert inquiry": {
+      "main": [
+        [
+          {
+            "node": "Groq chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq chat": {
+      "main": [
+        [
+          {
+            "node": "Parse AI response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI response": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save result": {
+      "main": [
+        [
+          {
+            "node": "Gmail reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail reply": {
+      "main": [
+        [
+          {
+            "node": "Needs attention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs attention": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

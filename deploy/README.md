@@ -1,17 +1,17 @@
 # StarVoniq Oracle deployment
 
-Live page: **http://84.12.90.39/**
+Share link: **https://starvoniq.84.12.90.39.sslip.io/**
 
 n8n editor: **http://n8n.84.12.90.39.nip.io/** (HTTP basic auth)
 
 | Item | Value |
 |---|---|
-| Instance | `email-agent-amd` (`VM.Standard.E2.1.Micro`, Always Free) |
+| Instance | `starvoniq-agent` (`VM.Standard.E2.1.Micro`, Always Free) |
 | OS | Ubuntu 24.04.5 LTS |
 | Region | `af-johannesburg-1` |
 | Public IP | `84.12.90.39` |
 | Web root | `/var/www/email-agent` |
-| Health | `http://84.12.90.39/health` |
+| Health | `https://starvoniq.84.12.90.39.sslip.io/health` |
 | SSH | `ssh -i instance/instance-keys/flex-24-gb/ssh-key-2026-07-31.key ubuntu@84.12.90.39` |
 
 ## Files
@@ -19,13 +19,14 @@ n8n editor: **http://n8n.84.12.90.39.nip.io/** (HTTP basic auth)
 | File | Purpose |
 |---|---|
 | `index.html` | Landing page served by nginx |
-| `nginx-email-agent.conf` | `default_server` vhost on port 80 |
+| `nginx-email-agent.conf` | HTTPS vhost plus HTTP to HTTPS redirect |
 | `health.txt` | Plain-text `/health` response |
 | `setup-email-agent.sh` | Idempotent host provisioning |
 
-## n8n runtime
+TLS is issued by Let's Encrypt for `starvoniq.84.12.90.39.sslip.io`.
+Certbot installed the renewal timer. The HTTP vhost redirects to HTTPS.
 
-n8n runs as a Docker container behind nginx:
+## n8n
 
 | Item | Value |
 |---|---|
@@ -34,20 +35,37 @@ n8n runs as a Docker container behind nginx:
 | Bind | `127.0.0.1:5678` |
 | Volume | `n8n_data:/home/node/.n8n` |
 | Restart | `unless-stopped` |
+| Env file | `/home/ubuntu/n8n.env` (mode `600`) |
 
-The editor credentials live on the server in `~/n8n-credentials.txt`
-(mode `600`). They are not in this repository.
+The editor credentials live on the server in `~/n8n-credentials.txt`.
+They are not in this repository.
 
-n8n 3.x was tried first and was too heavy for a 1 GB instance: high CPU,
-503 responses, and database timeouts. The deployment is pinned to the 1.x
-line instead.
+The first workflow is `StarVoniq / Inquiry intake v1`. Its source is in
+[`../n8n/workflow-inquiry-intake-v1.json`](../n8n/workflow-inquiry-intake-v1.json).
 
-To reset the editor password:
+Required server-side environment values:
+
+```text
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+GROQ_API_KEY=
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_TEAM_NUMBER=
+```
+
+Fill them in `/home/ubuntu/n8n.env`, then:
 
 ```bash
-sudo htpasswd -c /etc/nginx/.htpasswd starvoniq
-sudo systemctl reload nginx
+sudo docker restart n8n
 ```
+
+### Runtime note
+
+The AMD micro is CPU-throttled and often reports high steal time. n8n runs,
+but the editor can be slow or briefly return 502/503 while SQLite catches up.
+The container is configured with a read pool, a 60 second SQLite busy timeout,
+and one production execution slot. If it becomes unusable, move the same
+`n8n_data` volume and workflow to the Arm host when capacity is available.
 
 ## Redeploy the page
 
@@ -59,18 +77,6 @@ scp -r -i instance/instance-keys/flex-24-gb/ssh-key-2026-07-31.key \
 ssh -i instance/instance-keys/flex-24-gb/ssh-key-2026-07-31.key \
   ubuntu@84.12.90.39 "~/deploy/setup-email-agent.sh"
 ```
-
-`setup-email-agent.sh` installs nginx, Node.js 22, 2 GB swap, firewall rules,
-and reloads the site. It is safe to re-run.
-
-## Domain / HTTPS
-
-No domain is attached yet. To use one:
-
-1. Add a Cloudflare `A` record (e.g. `agent.mukuvi.tech`) pointing at
-   `84.12.90.39`.
-2. Put the hostname in `nginx-email-agent.conf` (`server_name`) and redeploy.
-3. Run `sudo certbot --nginx -d <hostname> --redirect`.
 
 ## Arm instance
 
