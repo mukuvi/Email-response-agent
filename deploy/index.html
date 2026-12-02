@@ -355,7 +355,7 @@
           <span><b></b> nginx</span>
           <span><b></b> n8n</span>
           <span><b></b> node 22</span>
-          <span><b></b> Johannesburg</span>
+          <span><b></b> Oracle</span>
         </div>
       </section>
 
@@ -425,12 +425,22 @@ n8n   Up   127.0.0.1:5678</code></pre>
 
     <footer>
       <span>StarVoniq / Client Inquiry Agent</span>
-      <span>Deployed 2 Dec 2026 / <a href="/health">/health</a></span>
+      <span>Updated <span id="today"></span> / <a href="/health">/health</a></span>
     </footer>
   </div>
 
   <script>
-    document.getElementById('n8n-link').href = 'http://n8n.84.12.90.39.nip.io/';
+    document.getElementById('n8n-link').href = 'https://n8n.84.12.90.39.sslip.io/';
+
+    const today = document.getElementById('today');
+    const dayFormat = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+    const setToday = () => { today.textContent = dayFormat.format(new Date()); };
+    setToday();
+    setInterval(setToday, 60000);
   </script>
 </body>
 </html>

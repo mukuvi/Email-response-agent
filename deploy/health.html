@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>StarVoniq / Health</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080808;
+      --surface: #101010;
+      --line: #242424;
+      --text: #f3f3ef;
+      --muted: #92928b;
+      --accent: #ff4d2e;
+      --ok: #c8ff4d;
+      --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
+      --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      color: var(--text);
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 1px 1px, #1b1b1b 1px, transparent 0);
+      background-size: 28px 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { width: min(680px, 100%); }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    .mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      background: var(--accent);
+      color: #080808;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .tag {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .card {
+      margin-top: 26px;
+      padding: 30px 28px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .kicker {
+      margin: 0 0 16px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    .ok {
+      margin: 0;
+      color: var(--ok);
+      font-family: var(--mono);
+      font-size: clamp(4rem, 16vw, 7rem);
+      line-height: 0.9;
+      letter-spacing: -0.08em;
+    }
+    .lede {
+      margin: 18px 0 26px;
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+    .rows {
+      border-top: 1px solid var(--line);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .row span {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding-top: 3px;
+    }
+    .row b { font-weight: 600; }
+    .fine {
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1.8;
+    }
+    .fine a {
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px solid #393939;
+    }
+    .fine a:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">
+        <span class="mark">SV</span>
+        <span>StarVoniq</span>
+      </a>
+      <span class="tag">Health</span>
+    </header>
+
+    <main class="card">
+      <p class="kicker">Service check</p>
+      <p class="ok">ok</p>
+      <p class="lede">The page is up and serving normally.</p>
+
+      <div class="rows">
+        <div class="row"><span>Page</span><b>ok</b></div>
+        <div class="row"><span>Health endpoint</span><b>ok</b></div>
+        <div class="row"><span>Runtime</span><b>Oracle / nginx</b></div>
+      </div>
+
+      <p class="fine">
+        Updated <span id="today"></span>.
+        <a href="/">Back to the agent</a>
+      </p>
+    </main>
+  </div>
+
+  <script>
+    const today = document.getElementById('today');
+    const format = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+    const setToday = () => { today.textContent = format.format(new Date()); };
+    setToday();
+    setInterval(setToday, 60000);
+  </script>
+</body>
+</html>

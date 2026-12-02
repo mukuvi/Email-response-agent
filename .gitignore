@@ -14,3 +14,7 @@ node_modules/
 *.pub
 .oci/
 n8n-credentials.txt
+
+# Local CLI state
+.vercel/
+supabase/.temp/

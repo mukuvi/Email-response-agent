@@ -318,6 +318,9 @@ alter table public.project_requirements enable row level security;
 alter table public.agent_runs enable row level security;
 
 grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
 grant execute on function public.upsert_inquiry(
   text, text, text, text, text, text, text, text, timestamptz
 ) to service_role;
